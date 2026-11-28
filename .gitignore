@@ -1,0 +1,8 @@
+workdir/
+.venv/
+__pycache__/
+*.pyc
+*.pt
+.env
+.ipynb_checkpoints/
+bundle/chroma/

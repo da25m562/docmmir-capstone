@@ -1,0 +1,14 @@
+# Install PyTorch first from https://pytorch.org (a CPU build is enough for the tests and the Docker image)
+torch
+transformers
+sentence-transformers
+huggingface_hub
+hf_xet
+numpy
+pandas
+pyarrow
+pillow
+bm25s
+chromadb
+tqdm
+pytest

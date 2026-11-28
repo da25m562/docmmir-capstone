@@ -1,0 +1,1 @@
+"""DocMMIR capstone: multimodal document retrieval with frozen encoders and a trainable fusion layer."""
