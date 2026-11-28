@@ -1,0 +1,58 @@
+name: build-docker-image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the inference bundle is committed
+        run: |
+          for f in bundle/doc_vectors.npy bundle/meta.json bundle/query_proj.npz; do
+            test -f "$f" || { echo "::error::$f is missing. Build the bundle first (python scripts/build_bundle.py) and commit bundle/"; exit 1; }
+          done
+
+      - name: Image name
+        id: img
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}:latest" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and load the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ${{ steps.img.outputs.name }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+
+      - name: Smoke test (offline, as graders would run it)
+        run: |
+          docker run --rm --network none ${{ steps.img.outputs.name }}
+          echo "How does self-attention work?" | docker run --rm -i --network none ${{ steps.img.outputs.name }} --queries-file - --json --top-k 3
+
+      - name: Push to GitHub Container Registry
+        run: docker push ${{ steps.img.outputs.name }}
+
+      - name: Save the image as a tar file
+        run: docker save ${{ steps.img.outputs.name }} | gzip > docmmir-infer-image.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docmmir-infer-image
+          path: docmmir-infer-image.tar.gz
