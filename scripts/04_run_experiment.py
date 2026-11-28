@@ -41,6 +41,7 @@ def summarize(R: dict, domains: np.ndarray, name: str) -> None:
     overall = pd.DataFrame(rows)
     overall.to_csv(ART / f"results_{name}_overall.csv", index=False)
     pd.DataFrame(per).to_csv(ART / f"results_{name}_by_domain.csv", index=False)
+    np.savez(ART / f"ranks_{name}.npz", names=np.array(list(R)), ranks=np.stack(list(R.values())))
     print("\n" + overall.to_string(index=False))
     print(f"\nsaved {ART / f'results_{name}_overall.csv'} and results_{name}_by_domain.csv")
 
@@ -91,8 +92,10 @@ def run_b() -> None:
     print("\n== trained text+image, learnable alpha ==")
     m, R["Trained text+image, learned alpha (InfoNCE)"] = fit(True, "fused")
     print(f"learned alpha = {m.alpha().item():.3f}")
+    q_f, d_f = embed_all(m, pack(S, "sample", V, has))
+    np.savez(ART / "embeddings_B_fused.npz", q=q_f[M["test"]], d=d_f, gold=gold)
     if not args.quick:
-        for a in (0.5, 0.7, 0.8, 0.9):
+        for a in (0.0, 0.5, 0.7, 0.8, 0.9):                     # alpha=0.0 -> image-only documents ("without text" ablation)
             print(f"\n== fixed alpha {a} ==")
             _, R[f"Trained text+image, fixed alpha={a}"] = fit(True, f"alpha{a}", alpha=a)
         print("\n== BCE ablation ==")

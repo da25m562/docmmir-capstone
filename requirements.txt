@@ -12,3 +12,4 @@ bm25s
 chromadb
 tqdm
 pytest
+matplotlib
