@@ -28,6 +28,7 @@ class Config:
     epochs: int = 30
     batch: int = 256
     lr: float = 1e-3
+    alpha0: float = 0.8             # initial text share of the fusion weight, alpha = sigmoid(theta)
     seed: int = 42
     device: str = "auto"
     encode_batch: int = 128
@@ -70,7 +71,25 @@ def apply_overrides(cfg: Config, sets: list[str] | None) -> Config:
         if k not in {f.name for f in fields(Config)} or k == "domain_mix":
             raise SystemExit(f"unknown or unsupported config key: {k}")
         cur = getattr(cfg, k)
-        setattr(cfg, k, type(cur)(json.loads(v)) if isinstance(cur, (int, float)) else v)
+        try:
+            setattr(cfg, k, type(cur)(json.loads(v)) if isinstance(cur, (int, float)) else v)
+        except (ValueError, TypeError):
+            raise SystemExit(f"bad value for {k}: {v!r} (expected {type(cur).__name__})")
+    return cfg
+
+
+def validate(cfg: Config) -> Config:
+    """Fail early (with a clear message) instead of crashing or silently producing NaNs mid-run."""
+    problems = []
+    if not cfg.tau > 0: problems.append("tau must be > 0")
+    if not 0 < cfg.alpha0 < 1: problems.append("alpha0 must be strictly between 0 and 1")
+    if not cfg.lr > 0: problems.append("lr must be > 0")
+    if cfg.batch < 2: problems.append("batch must be >= 2")
+    if cfg.epochs < 0: problems.append("epochs must be >= 0")
+    if cfg.chunk_words < 1: problems.append("chunk_words must be >= 1")
+    if cfg.max_chunks < 0: problems.append("max_chunks must be >= 0 (0 = all chunks)")
+    if problems:
+        raise SystemExit("invalid configuration: " + "; ".join(problems))
     return cfg
 
 
@@ -92,4 +111,4 @@ def resolve_config(workdir=None, preset=None, sets=None, device=None) -> Config:
             setattr(base, k, v)
     if device:
         base.device = device
-    return apply_overrides(base, sets)
+    return validate(apply_overrides(base, sets))

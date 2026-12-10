@@ -72,7 +72,7 @@ def train_variant(cfg: Config, feats: dict, device: str, mode="full", loss="nce"
     set_seed(cfg.seed)
     TR = {k: v.to(device) for k, v in feats["train"].items() if k in ("q", "t", "v", "h")}
     VA = {k: v.to(device) for k, v in feats["valid"].items() if k in ("q", "t", "v", "h")}
-    m = Fusion(mode, loss).to(device)
+    m = Fusion(mode, loss, cfg.alpha0).to(device)
     opt = torch.optim.AdamW(m.parameters(), lr=cfg.lr, weight_decay=0.0)
     N, B, tau = len(TR["q"]), cfg.batch, cfg.tau
     val = lambda: summarize(ranks_from_scores(model_scores(m, VA)))["MRR@10"]
