@@ -40,7 +40,8 @@ class Encoders:
     def minilm(self):
         if self._minilm is None:
             self._minilm = self._load_st(MINILM_NAME)
-            assert self._minilm.get_sentence_embedding_dimension() == 384
+            dim_fn = getattr(self._minilm, "get_embedding_dimension", None) or self._minilm.get_sentence_embedding_dimension
+            assert dim_fn() == 384
         return self._minilm
 
     @property

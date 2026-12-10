@@ -44,3 +44,12 @@ def test_bad_values_fail_early_with_clear_message():
         with pytest.raises(SystemExit):
             resolve_config("x_nonexistent", None, bad, None)
     assert resolve_config("x_nonexistent", None, ["alpha0=0.5", "tau=0.1"], None).alpha0 == 0.5
+
+
+def test_rerun_without_widget_module_still_succeeds(fake_hf, monkeypatch, capsys):
+    import sys
+    wd = _build(fake_hf)
+    monkeypatch.setitem(sys.modules, "docmmir.notebook_ui", None)    # simulates a checkout without notebook_ui.py
+    out = rerun(str(wd), device="cpu", epochs=2)
+    assert out == str(fake_hf / "wd_exp")
+    assert "notebook_ui not found" in capsys.readouterr().out

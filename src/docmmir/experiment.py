@@ -64,5 +64,10 @@ def rerun(workdir: str, out: str | None = None, features: bool = False, prepare:
     compare(src, dst)
     if not launch_demo:
         return str(dst)
-    from .notebook_ui import launch
+    try:
+        from .notebook_ui import launch
+    except ImportError:   # older checkouts without the widget UI: still succeed, hand back the new workdir
+        print(f"\n[note] docmmir.notebook_ui not found - update the repo to get the widget demo. "
+              f"Start the text demo with:  main(['demo', '--workdir', '{dst}'])")
+        return str(dst)
     return launch(str(dst), device=device)

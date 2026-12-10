@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 import torch
 
-from .baselines import BM25
+from .baselines import BM25, zero_shot_clip_scores
 from .config import Config
 from .data import load_corpus
 from .encoders import Encoders
@@ -40,6 +40,8 @@ class Retriever:
             "Proposed": ranks_from_scores(model_scores(self.model, Fd).cpu()),
             "BM25": ranks_from_scores(torch.from_numpy(self.bm25.scores([d["query"] for d in self.docs]))),
         }
+        if "t_clip" in feats and "q_clip" in feats:
+            self.ranks["Zero-shot CLIP"] = ranks_from_scores(zero_shot_clip_scores(feats))
 
     @torch.no_grad()
     def encode_query(self, text: str) -> np.ndarray:

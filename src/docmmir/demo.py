@@ -88,8 +88,10 @@ def one_random(R, domain, need_img, k, with_bm25, montage, color):
         return
     d = R.docs[idx]
     print(f"\nGround-truth document: [{d['domain']}] {d['title']}")
-    print(f"Rank of the ground truth -> Proposed: {int(R.ranks['Proposed'][idx])} | BM25: {int(R.ranks['BM25'][idx])}"
-          f"   (pool of {len(R.docs)} documents)")
+    parts = [f"Proposed: {int(R.ranks['Proposed'][idx])}", f"BM25: {int(R.ranks['BM25'][idx])}"]
+    if "Zero-shot CLIP" in R.ranks:
+        parts.append(f"Zero-shot CLIP: {int(R.ranks['Zero-shot CLIP'][idx])}")
+    print(f"Rank of the ground truth -> {' | '.join(parts)}   (pool of {len(R.docs)} documents)")
     show(R, d["query"], k, with_bm25, gt_idx=idx, montage=montage, color=color)
 
 
